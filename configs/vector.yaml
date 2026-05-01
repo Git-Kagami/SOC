@@ -8,19 +8,33 @@ transforms:
     inputs:
       - docker_logs
     source: |
-      if exists(.ip) {
-        .ip = hash_sha256(.ip)
+      parsed, err = parse_json(.message)
+      if err == null {
+        # Si c'est du JSON, on fusionne les champs décodés avec le log
+        . = merge(., parsed)
       }
+
+      if exists(.ip) {
+        .ip = sha2(string!(.ip)) 
+      }
+      
       del(.user_id)
       del(.password)
+      del(.label)
       .project = "SOC-Vitrine"
-
 sinks:
   opensearch_storage:
-    type: opensearch
+    type: elasticsearch
     inputs:
       - anonymize_logs
-    endpoint: "http://opensearch:9200"
+    endpoint: "https://opensearch:9200"
     mode: bulk
-    index: "logs-soc-%Y-%m-%d"
-    compression: gzip
+    bulk:
+      index: "logs-soc-%Y-%m-%d" 
+    auth:
+      strategy: basic
+      user: "admin"
+      password: "ComplexPassword123!"
+    tls:
+      verify_certificate: false
+    suppress_type_name: true
