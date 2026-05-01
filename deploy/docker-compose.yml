@@ -1,0 +1,56 @@
+
+services: 
+  opensearch:
+    image: opensearchproject/opensearch:3.6.0
+    container_name: stockage-Opensearch
+    environment: 
+      - cluster.name=soc-cluster
+      - node.name=soc-node1
+      - discovery.type=single-node 
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx8g"
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - DISABLE_SECURITY_PLUGIN=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - os_data:/usr/share/opensearch/data
+      - ../configs/opensearch.yml:/usr/share/opensearch/config/opensearch.yml:ro
+    networks:
+      - reseau-soc
+    ports:
+     - "9200:9200"
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:3.6.0
+    container_name: Graphiques-opensearch
+    environment: 
+     - 'OPENSEARCH_HOSTS=["http://opensearch:9200"]'
+     - DISABLE_SECURITY_PLUGIN=true
+     - 'OPENSEARCH_SECURITY_MULTITENANCY_ENABLED=false'
+    networks:
+      - reseau-soc
+    ports:
+      - "5601:5601"
+    depends_on:
+      - opensearch
+
+  vector:
+    image: timberio/vector:0.55.0-alpine
+    container_name: collecte-vector
+    volumes: 
+      - ../configs/vector.yaml:/etc/vector/vector.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+     - reseau-soc
+    depends_on:
+     - opensearch
+
+networks:
+  reseau-soc:
+    driver: bridge
+
+volumes:
+  os_data:

@@ -1,0 +1,5 @@
+cluster.name: soc-cluster
+network.host: 0.0.0.0
+
+# Désactivation du SSL pour le dev local (évite les erreurs de certificats)
+plugins.security.disabled: true

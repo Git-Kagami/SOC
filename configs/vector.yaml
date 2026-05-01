@@ -1,0 +1,26 @@
+sources:
+  docker_logs:
+    type: docker_logs
+
+transforms:
+  anonymize_logs:
+    type: remap
+    inputs:
+      - docker_logs
+    source: |
+      if exists(.ip) {
+        .ip = hash_sha256(.ip)
+      }
+      del(.user_id)
+      del(.password)
+      .project = "SOC-Vitrine"
+
+sinks:
+  opensearch_storage:
+    type: opensearch
+    inputs:
+      - anonymize_logs
+    endpoint: "http://opensearch:9200"
+    mode: bulk
+    index: "logs-soc-%Y-%m-%d"
+    compression: gzip
